@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "256552451223",
+    "project_id": "car-spotting-auth",
+    "storage_bucket": "car-spotting-auth.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:256552451223:android:1b523f01ba2a2325cebdd2",
+        "android_client_info": {
+          "package_name": "com.example.flutter_application_1"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyB7dsQhjPFhpYqM-XcYLY-3yve-aHwy8ck"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

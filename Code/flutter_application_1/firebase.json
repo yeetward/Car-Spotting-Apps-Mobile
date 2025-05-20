@@ -1,0 +1,32 @@
+{
+  "flutter": {
+    "platforms": {
+      "android": {
+        "default": {
+          "projectId": "car-spotting-auth",
+          "appId": "1:256552451223:android:1b523f01ba2a2325cebdd2",
+          "fileOutput": "android/app/google-services.json"
+        }
+      },
+      "dart": {
+        "lib/firebase_options.dart": {
+          "projectId": "car-spotting-auth",
+          "configurations": {
+            "android": "1:256552451223:android:1b523f01ba2a2325cebdd2",
+            "ios": "1:256552451223:ios:f3541f302f93015bcebdd2",
+            "macos": "1:256552451223:ios:f3541f302f93015bcebdd2",
+            "web": "1:256552451223:web:418e105bd09cd6f6cebdd2",
+            "windows": "1:256552451223:web:ba0335bc279cc852cebdd2"
+          }
+        }
+      }
+    }
+  },
+  "storage": {
+    "rules": "storage.rules"
+  },
+  "firestore": {
+    "rules": "firestore.rules",
+    "indexes": "firestore.indexes.json"
+  }
+}
