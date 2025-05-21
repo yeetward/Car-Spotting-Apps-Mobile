@@ -68,7 +68,7 @@ class HomeScreen extends StatelessWidget {
                   return _buildPictureItem(
                     context, 
                     data['title'] ?? 'No title',
-                    data['uploaderId'] ?? '', // Only pass uploaderId now
+                    data['uploaderId'] ?? '', 
                     '${data['views'] ?? 0} views',
                     _formatDate(data['uploadDate']?.toDate()),
                     data['imageUrl'],
@@ -81,6 +81,8 @@ class HomeScreen extends StatelessWidget {
         },
       ),
       bottomNavigationBar: BottomNavigationBar(
+        unselectedItemColor: Colors.white,
+        backgroundColor: Colors.black,
         items: const <BottomNavigationBarItem>[
           BottomNavigationBarItem(
             icon: Icon(Icons.home),

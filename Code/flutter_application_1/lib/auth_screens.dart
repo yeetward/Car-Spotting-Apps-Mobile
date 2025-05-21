@@ -11,10 +11,7 @@ class AuthScreen extends StatelessWidget {
       home: Scaffold(
         body: Container(
           decoration: const BoxDecoration(
-            image: DecorationImage(
-              image: AssetImage('assets/background.jpg'),
-              fit: BoxFit.cover,
-            ),
+      
           ),
           child: Center(
             child: AuthWidget(), // Just the form widget

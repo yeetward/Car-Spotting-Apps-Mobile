@@ -1,8 +1,5 @@
 import 'package:flutter/material.dart';
 
-void main() {
-  runApp(const SignupScreen());
-}
 
 class SignupScreen extends StatelessWidget {
   const SignupScreen({super.key});

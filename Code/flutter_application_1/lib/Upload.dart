@@ -100,8 +100,56 @@ class _UploadScreenState extends State<UploadScreen> {
     }
   }
 
+  Future<void> _deleteImage(String docId, String imageUrl) async {
+    try {
+      final user = _auth.currentUser;
+      if (user == null) return;
+
+      // Show confirmation dialog
+      bool confirmDelete = await showDialog(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: const Text('Delete Picture'),
+          content: const Text('Are you sure you want to delete this picture?'),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: const Text('Cancel'),
+            ),
+            TextButton(
+              onPressed: () => Navigator.pop(context, true),
+              child: const Text('Delete', style: TextStyle(color: Colors.red)),
+            ),
+          ],
+        ),
+      );
+
+      if (confirmDelete != true) return;
+
+      // Delete from Firestore
+      await _firestore.collection('pictures').doc(docId).delete();
+
+      // Delete from Storage
+      final ref = _storage.refFromURL(imageUrl);
+      await ref.delete();
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Picture deleted successfully'),
+          duration: Duration(seconds: 2),
+        ),
+      );
+    } catch (e) {
+      print("Error deleting: $e");
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Failed to delete: ${e.toString()}')),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
+    final user = _auth.currentUser;
     return Scaffold(
       appBar: AppBar(
         backgroundColor: Colors.black,
@@ -250,6 +298,85 @@ class _UploadScreenState extends State<UploadScreen> {
                 ),
               ),
             ),
+
+            // Upload History Section
+            if (user != null) ...[
+              const Divider(thickness: 1, color: Colors.black),
+              const Padding(
+                padding: EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
+                child: Text(
+                  'Your Uploads',
+                  style: TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ),
+              StreamBuilder<QuerySnapshot>(
+                stream: _firestore
+                    .collection('pictures')
+                    .where('uploaderId', isEqualTo: user.uid)
+                    .orderBy('uploadDate', descending: true)
+                    .snapshots(),
+                builder: (context, snapshot) {
+                  if (snapshot.hasError) {
+                    return Padding(
+                      padding: const EdgeInsets.all(16.0),
+                      child: Text('Error: ${snapshot.error}'),
+                    );
+                  }
+
+                  if (snapshot.connectionState == ConnectionState.waiting) {
+                    return const Center(child: CircularProgressIndicator());
+                  }
+
+                  if (snapshot.data!.docs.isEmpty) {
+                    return const Padding(
+                      padding: EdgeInsets.all(16.0),
+                      child: Text('You haven\'t uploaded any pictures yet'),
+                    );
+                  }
+
+                  return Column(
+                    children: snapshot.data!.docs.map((doc) {
+                      final data = doc.data() as Map<String, dynamic>;
+                      return Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
+                        child: Card(
+                          elevation: 2,
+                          child: ListTile(
+                            leading: data['imageUrl'] != null
+                                ? Image.network(
+                                    data['imageUrl'],
+                                    width: 50,
+                                    height: 50,
+                                    fit: BoxFit.cover,
+                                  )
+                                : const Icon(Icons.image, size: 50),
+                            title: Text(data['title'] ?? 'No title'),
+                            subtitle: Text(
+                              _formatDate(data['uploadDate']?.toDate()),
+                            ),
+                            trailing: IconButton(
+                              icon: const Icon(Icons.delete, color: Colors.red),
+                              onPressed: () => _deleteImage(doc.id, data['imageUrl']),
+                            ),
+                            onTap: () {
+                              Navigator.pushNamed(
+                                context,
+                                '/description',
+                                arguments: doc.id,
+                              );
+                            },
+                          ),
+                        ),
+                      );
+                    }).toList(),
+                  );
+                },
+              ),
+            ],
+            
           ],
         ),
       ),
@@ -281,6 +408,11 @@ class _UploadScreenState extends State<UploadScreen> {
     );
   }
 
+  String _formatDate(DateTime? date) {
+    if (date == null) return 'Unknown date';
+    return '${date.day}/${date.month}/${date.year}';
+  }
+
   @override
   void dispose() {
     _nameController.dispose();
@@ -288,3 +420,14 @@ class _UploadScreenState extends State<UploadScreen> {
     super.dispose();
   }
 }
+
+
+
+
+
+
+
+
+
+
+

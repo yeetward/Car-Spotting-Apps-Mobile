@@ -1,102 +1,178 @@
 import 'package:flutter/material.dart';
-
-
+import 'package:cloud_firestore/cloud_firestore.dart';
 
 class DescriptionScreen extends StatelessWidget {
+  final FirebaseFirestore _firestore = FirebaseFirestore.instance;
+
   @override
   Widget build(BuildContext context) {
+    final String docId = ModalRoute.of(context)!.settings.arguments as String;
+
     return Scaffold(
       appBar: AppBar(
         backgroundColor: Colors.black,
         leading: IconButton(
-          icon: Icon(Icons.arrow_back, color: Colors.white),
+          icon: const Icon(Icons.arrow_back, color: Colors.white),
           onPressed: () {
             Navigator.pop(context);
           },
         ),
-        title: Text('Title', style: TextStyle(color: Colors.white)),
+        title: const Text('Details', style: TextStyle(color: Colors.white)),
         centerTitle: true,
         elevation: 0,
       ),
-      body: SingleChildScrollView(
-        padding: EdgeInsets.all(16.0),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // Car Image Placeholder
-            Container(
-              height: 200,
-              width: double.infinity,
-              color: Colors.grey[300],
-              child: Center(
-                child: Icon(Icons.car_rental, size: 50, color: Colors.grey[600]),
-              ),
-            ),
-            SizedBox(height: 20),
-            
-            // Car Name
-            Text(
-              'Name of the Car',
-              style: TextStyle(
-                fontSize: 24,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-            SizedBox(height: 10),
-            
-            // Uploader and Date
-            Row(
+      body: FutureBuilder<DocumentSnapshot>(
+        future: _firestore.collection('pictures').doc(docId).get(),
+        builder: (context, snapshot) {
+          if (snapshot.hasError) {
+            return Center(child: Text('Error: ${snapshot.error}'));
+          }
+
+          if (snapshot.connectionState == ConnectionState.waiting) {
+            return const Center(child: CircularProgressIndicator());
+          }
+
+          if (!snapshot.hasData || !snapshot.data!.exists) {
+            return const Center(child: Text('Picture not found'));
+          }
+
+          final data = snapshot.data!.data() as Map<String, dynamic>;
+
+          return SingleChildScrollView(
+            padding: const EdgeInsets.all(16.0),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                CircleAvatar(
-                  radius: 16,
-                  backgroundColor: Colors.grey,
-                  child: Icon(Icons.person, size: 16, color: Colors.white),
+                Container(
+                  height: 300,
+                  width: double.infinity,
+                  color: Colors.grey[300],
+                  child: data['imageUrl'] != null
+                      ? Image.network(data['imageUrl'], fit: BoxFit.cover)
+                      : Center(
+                          child: Icon(Icons.image, size: 50, color: Colors.grey[600]),
+                        ),
                 ),
-                SizedBox(width: 8),
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Name of the uploader',
-                      style: TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w500,
-                      ),
-                    ),
-                    Text(
-                      'date uploaded',
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: Colors.grey[600],
-                      ),
-                    ),
-                  ],
+                const SizedBox(height: 20),
+                Text(
+                  data['title'] ?? 'No title',
+                  style: const TextStyle(
+                    fontSize: 24,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                const SizedBox(height: 10),
+                
+                // Uploader and Date
+                FutureBuilder<DocumentSnapshot>(
+                  future: _firestore.collection('users').doc(data['uploaderId']).get(),
+                  builder: (context, userSnapshot) {
+                    if (userSnapshot.connectionState == ConnectionState.waiting) {
+                      return Row(
+                        children: [
+                          CircleAvatar(
+                            radius: 16,
+                            backgroundColor: Colors.grey,
+                            child: const Icon(Icons.person, size: 16, color: Colors.white),
+                          ),
+                          const SizedBox(width: 8),
+                          const Text('Loading...'),
+                        ],
+                      );
+                    }
+                    
+                    if (userSnapshot.hasError || !userSnapshot.hasData || !userSnapshot.data!.exists) {
+                      return Row(
+                        children: [
+                          CircleAvatar(
+                            radius: 16,
+                            backgroundColor: Colors.grey,
+                            child: const Icon(Icons.person, size: 16, color: Colors.white),
+                          ),
+                          const SizedBox(width: 8),
+                          const Text('Unknown user'),
+                        ],
+                      );
+                    }
+                    
+                    final userData = userSnapshot.data!.data() as Map<String, dynamic>;
+                    final profileImageUrl = userData['profileImageUrl'];
+                    final userName = userData['name'] ?? 'Anonymous';
+                    
+                    return Row(
+                      children: [
+                        CircleAvatar(
+                          radius: 16,
+                          backgroundColor: Colors.grey,
+                          backgroundImage: profileImageUrl != null 
+                              ? NetworkImage(profileImageUrl) 
+                              : null,
+                          child: profileImageUrl == null 
+                              ? const Icon(Icons.person, size: 16, color: Colors.white)
+                              : null,
+                        ),
+                        const SizedBox(width: 8),
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              userName,
+                              style: const TextStyle(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                            Text(
+                              _formatDate(data['uploadDate']?.toDate()),
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: Colors.grey[600],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    );
+                  },
+                ),
+                const SizedBox(height: 20),
+                
+                // Views Count
+                Text(
+                  '${data['views'] ?? 0} views',
+                  style: TextStyle(
+                    fontSize: 14,
+                    color: Colors.grey[600],
+                  ),
+                ),
+                const SizedBox(height: 20),
+                
+                // Description Section
+                const Text(
+                  'Description:',
+                  style: TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                const SizedBox(height: 10),
+                Text(
+                  data['description'] ?? 'No description provided',
+                  style: const TextStyle(
+                    fontSize: 16,
+                    height: 1.5,
+                  ),
                 ),
               ],
             ),
-            SizedBox(height: 20),
-            
-            // Description Section
-            Text(
-              'Description:',
-              style: TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-            SizedBox(height: 10),
-            Text(
-              'Here would be the detailed description of the car. '
-              'This could include specifications, features, condition, '
-              'and any other relevant information about the vehicle.',
-              style: TextStyle(
-                fontSize: 16,
-                height: 1.5,
-              ),
-            ),
-          ],
-        ),
+          );
+        },
       ),
     );
+  }
+
+  String _formatDate(DateTime? date) {
+    if (date == null) return 'Unknown date';
+    return '${date.day}/${date.month}/${date.year}';
   }
 }
