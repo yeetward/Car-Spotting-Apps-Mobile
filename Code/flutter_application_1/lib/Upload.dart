@@ -1,21 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:firebase_storage/firebase_storage.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'dart:io';
-
-
-class MyApp extends StatelessWidget {
-  @override
-  Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'Photo Sharing App',
-      theme: ThemeData(
-        primarySwatch: Colors.blue,
-        visualDensity: VisualDensity.adaptivePlatformDensity,
-      ),
-      home: UploadScreen(),
-    );
-  }
-}
 
 class UploadScreen extends StatefulWidget {
   @override
@@ -27,6 +15,10 @@ class _UploadScreenState extends State<UploadScreen> {
   final TextEditingController _nameController = TextEditingController();
   final TextEditingController _descriptionController = TextEditingController();
   final ImagePicker _picker = ImagePicker();
+  final FirebaseStorage _storage = FirebaseStorage.instance;
+  final FirebaseFirestore _firestore = FirebaseFirestore.instance;
+  final FirebaseAuth _auth = FirebaseAuth.instance;
+  bool _isUploading = false;
 
   Future<void> _pickImage() async {
     try {
@@ -47,6 +39,64 @@ class _UploadScreenState extends State<UploadScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('Failed to pick image: ${e.toString()}')),
       );
+    }
+  }
+
+  Future<void> _uploadImage() async {
+    if (_selectedImage == null || _nameController.text.isEmpty) return;
+
+    setState(() {
+      _isUploading = true;
+    });
+
+    try {
+      // Get current user
+      final user = _auth.currentUser;
+      if (user == null) {
+        throw Exception('User not logged in');
+      }
+
+      // Upload image to Firebase Storage
+      final String fileName = '${DateTime.now().millisecondsSinceEpoch}.jpg';
+      final Reference storageRef = _storage.ref().child('pictures/$fileName');
+      final UploadTask uploadTask = storageRef.putFile(_selectedImage!);
+      final TaskSnapshot snapshot = await uploadTask;
+      final String downloadUrl = await snapshot.ref.getDownloadURL();
+
+      await _firestore.collection('pictures').add({
+      'title': _nameController.text,
+      'description': _descriptionController.text,
+      'imageUrl': downloadUrl,
+      'uploaderId': user.uid,  // Only store the ID
+      'uploadDate': Timestamp.now(),
+      'views': 0,
+      'viewers': [],
+    });
+
+      // Show success message
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Image uploaded successfully'),
+          duration: Duration(seconds: 2),
+        ),
+      );
+      
+      // Clear form
+      setState(() {
+        _selectedImage = null;
+        _nameController.clear();
+        _descriptionController.clear();
+        _isUploading = false;
+      });
+
+    } catch (e) {
+      print("Error uploading: $e");
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Failed to upload: ${e.toString()}')),
+      );
+      setState(() {
+        _isUploading = false;
+      });
     }
   }
 
@@ -179,40 +229,24 @@ class _UploadScreenState extends State<UploadScreen> {
               child: SizedBox(
                 width: double.infinity,
                 child: ElevatedButton(
-                  onPressed: _selectedImage == null
-                      ? null
-                      : () {
-                          // Handle upload logic here
-                          print('Uploading: ${_nameController.text}');
-                          print('Description: ${_descriptionController.text}');
-                          print('Image path: ${_selectedImage!.path}');
-                          
-                          // Show success message
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(
-                              content: Text('Image uploaded successfully'),
-                              duration: Duration(seconds: 2),
-                            ),
-                          );
-                          
-                          // Clear form
-                          setState(() {
-                            _selectedImage = null;
-                            _nameController.clear();
-                            _descriptionController.clear();
-                          });
-                        },
+                  onPressed: (_selectedImage == null || _isUploading) 
+                      ? null 
+                      : _uploadImage,
                   style: ElevatedButton.styleFrom(
                     padding: EdgeInsets.symmetric(vertical: 16),
-                    backgroundColor: _selectedImage == null ? Colors.grey : Colors.blue,
+                    backgroundColor: (_selectedImage == null || _isUploading) 
+                        ? Colors.grey 
+                        : Colors.blue,
                   ),
-                  child: Text(
-                    'Upload',
-                    style: TextStyle(
-                      fontSize: 18,
-                      color: Colors.white,
-                    ),
-                  ),
+                  child: _isUploading
+                      ? const CircularProgressIndicator(color: Colors.white)
+                      : const Text(
+                          'Upload',
+                          style: TextStyle(
+                            fontSize: 18,
+                            color: Colors.white,
+                          ),
+                        ),
                 ),
               ),
             ),
