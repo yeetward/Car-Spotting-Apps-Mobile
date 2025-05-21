@@ -10,7 +10,7 @@ class HomeScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(
         backgroundColor: Colors.black,
-        title: const Text('Title', style: TextStyle(color: Colors.white)),
+        title: const Text('CarSpotting', style: TextStyle(color: Colors.white)),
         centerTitle: true,
         elevation: 0,
         actions: [

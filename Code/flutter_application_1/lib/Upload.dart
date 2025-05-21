@@ -67,7 +67,7 @@ class _UploadScreenState extends State<UploadScreen> {
       'title': _nameController.text,
       'description': _descriptionController.text,
       'imageUrl': downloadUrl,
-      'uploaderId': user.uid,  // Only store the ID
+      'uploaderId': user.uid,  
       'uploadDate': Timestamp.now(),
       'views': 0,
       'viewers': [],

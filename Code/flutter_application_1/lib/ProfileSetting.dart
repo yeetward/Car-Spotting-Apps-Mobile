@@ -1,22 +1,9 @@
 import 'package:flutter/material.dart';
-
-void main() {
-  runApp(MyApp());
-}
-
-class MyApp extends StatelessWidget {
-  @override
-  Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'Profile Screen',
-      theme: ThemeData(
-        primarySwatch: Colors.blue,
-        visualDensity: VisualDensity.adaptivePlatformDensity,
-      ),
-      home: ProfileScreen(),
-    );
-  }
-}
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_storage/firebase_storage.dart';
+import 'package:image_picker/image_picker.dart';
+import 'dart:io';
 
 class ProfileScreen extends StatefulWidget {
   @override
@@ -24,15 +11,214 @@ class ProfileScreen extends StatefulWidget {
 }
 
 class _ProfileScreenState extends State<ProfileScreen> {
-  final TextEditingController _emailController = TextEditingController(text: 'example@email.com');
-  final TextEditingController _passwordController = TextEditingController(text: 'password123');
-  final TextEditingController _phoneController = TextEditingController(text: '+1234567890');
-  final TextEditingController _cityController = TextEditingController(text: 'New York');
+  final TextEditingController _emailController = TextEditingController();
+  final TextEditingController _phoneController = TextEditingController();
+  final TextEditingController _countryController = TextEditingController();
+  final TextEditingController _nameController = TextEditingController();
   
   bool _isEditing = false;
+  bool _isLoading = true;
+  bool _isUploadingImage = false;
+  User? _currentUser;
+  DocumentSnapshot? _userData;
+  File? _profileImageFile;
+  final ImagePicker _picker = ImagePicker();
+  String? _profileImageUrl;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadUserData();
+  }
+
+  Future<void> _loadUserData() async {
+    setState(() => _isLoading = true);
+    
+    try {
+      _currentUser = FirebaseAuth.instance.currentUser;
+      if (_currentUser != null) {
+        _userData = await FirebaseFirestore.instance
+            .collection('users')
+            .doc(_currentUser!.uid)
+            .get();
+            
+        if (_userData!.exists) {
+          final data = _userData!.data() as Map<String, dynamic>;
+          _nameController.text = data['name'] ?? '';
+          _emailController.text = _currentUser!.email ?? '';
+          _phoneController.text = data['phone'] ?? '';
+          _countryController.text = data['city'] ?? '';
+          _profileImageUrl = data['profileImageUrl'] ?? _currentUser?.photoURL;
+        } else {
+          // Create user document with all required fields
+          await FirebaseFirestore.instance
+              .collection('users')
+              .doc(_currentUser!.uid)
+              .set({
+                'name': _currentUser!.displayName ?? '',
+                'email': _currentUser!.email ?? '',
+                'phone': '',
+                'city': '',
+                'profileImageUrl': _currentUser?.photoURL,
+                'createdAt': FieldValue.serverTimestamp(),
+                'updatedAt': FieldValue.serverTimestamp(),
+              });
+              
+          _userData = await FirebaseFirestore.instance
+              .collection('users')
+              .doc(_currentUser!.uid)
+              .get();
+        }
+      }
+    } catch (e) {
+      print('Error loading user data: $e');
+    } finally {
+      setState(() => _isLoading = false);
+    }
+  }
+
+  Future<void> _pickImage() async {
+    try {
+      final XFile? image = await _picker.pickImage(
+        source: ImageSource.gallery,
+        maxWidth: 800,
+        maxHeight: 800,
+        imageQuality: 85,
+      );
+      
+      if (image != null) {
+        setState(() {
+          _profileImageFile = File(image.path);
+        });
+      }
+    } catch (e) {
+      print("Error picking image: $e");
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Failed to pick image: ${e.toString()}')),
+      );
+    }
+  }
+
+  Future<void> _takePhoto() async {
+    try {
+      final XFile? image = await _picker.pickImage(
+        source: ImageSource.camera,
+        maxWidth: 800,
+        maxHeight: 800,
+        imageQuality: 85,
+      );
+      
+      if (image != null) {
+        setState(() {
+          _profileImageFile = File(image.path);
+        });
+      }
+    } catch (e) {
+      print("Error taking photo: $e");
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Failed to take photo: ${e.toString()}')),
+      );
+    }
+  }
+
+  Future<void> _uploadProfileImage() async {
+    if (_profileImageFile == null) return;
+    
+    setState(() => _isUploadingImage = true);
+    
+    try {
+      // Upload to Firebase Storage
+      final fileName = 'profile_${_currentUser!.uid}_${DateTime.now().millisecondsSinceEpoch}.jpg';
+      final ref = FirebaseStorage.instance.ref().child('profile_images/$fileName');
+      final uploadTask = ref.putFile(_profileImageFile!);
+      final snapshot = await uploadTask.whenComplete(() {});
+      final downloadUrl = await snapshot.ref.getDownloadURL();
+      
+      // Update Firestore with new image URL
+      await FirebaseFirestore.instance
+          .collection('users')
+          .doc(_currentUser!.uid)
+          .update({
+            'profileImageUrl': downloadUrl,
+            'updatedAt': FieldValue.serverTimestamp(),
+          });
+      
+      // Update Firebase Auth photoURL
+      await _currentUser!.updatePhotoURL(downloadUrl);
+      
+      setState(() {
+        _profileImageUrl = downloadUrl;
+        _profileImageFile = null;
+      });
+      
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Profile picture updated successfully')),
+      );
+    } catch (e) {
+      print("Error uploading image: $e");
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Failed to upload image: ${e.toString()}')),
+      );
+    } finally {
+      setState(() => _isUploadingImage = false);
+    }
+  }
+
+  Future<void> _saveProfile() async {
+    if (_currentUser == null) return;
+    
+    setState(() => _isLoading = true);
+    
+    try {
+      // Upload image first if there's a new one
+      if (_profileImageFile != null) {
+        await _uploadProfileImage();
+      }
+      
+      // Update profile data
+      await FirebaseFirestore.instance
+          .collection('users')
+          .doc(_currentUser!.uid)
+          .update({
+            'name': _nameController.text,
+            'phone': _phoneController.text,
+            'country': _countryController.text,
+            'updatedAt': FieldValue.serverTimestamp(),
+          });
+          
+      // Update display name in Auth if changed
+      if (_nameController.text != _currentUser!.displayName) {
+        await _currentUser!.updateDisplayName(_nameController.text);
+      }
+      
+      setState(() => _isEditing = false);
+      
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Profile updated successfully')),
+      );
+    } catch (e) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Error updating profile: $e')),
+      );
+    } finally {
+      setState(() => _isLoading = false);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
+    if (_isLoading) {
+      return Scaffold(
+        appBar: AppBar(
+          backgroundColor: Colors.black,
+          title: Text('Profile', style: TextStyle(color: Colors.white)),
+          centerTitle: true,
+          elevation: 0,
+        ),
+        body: Center(child: CircularProgressIndicator()),
+      );
+    }
+    
     return Scaffold(
       appBar: AppBar(
         backgroundColor: Colors.black,
@@ -44,7 +230,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
         padding: EdgeInsets.all(16.0),
         child: Column(
           children: [
-            // Profile Card
             Container(
               width: double.infinity,
               padding: EdgeInsets.all(20),
@@ -61,24 +246,55 @@ class _ProfileScreenState extends State<ProfileScreen> {
               ),
               child: Column(
                 children: [
-                  // Profile Picture
-                  CircleAvatar(
-                    radius: 50,
-                    backgroundImage: AssetImage('assets/profile_picture.jpg'), // Add your image
-                    child: _isEditing 
-                        ? IconButton(
-                            icon: Icon(Icons.camera_alt, color: Colors.white),
-                            onPressed: () {
-                              // Add image picker functionality
-                            },
-                          )
-                        : null,
+                  Stack(
+                    children: [
+                      CircleAvatar(
+                        radius: 50,
+                        backgroundImage: _profileImageFile != null
+                            ? FileImage(_profileImageFile!) as ImageProvider
+                            : _profileImageUrl != null
+                                ? NetworkImage(_profileImageUrl!)
+                                : AssetImage('assets/profile_picture.jpg') as ImageProvider,
+                      ),
+                      if (_isEditing)
+                        Positioned(
+                          bottom: 0,
+                          right: 0,
+                          child: Container(
+                            decoration: BoxDecoration(
+                              color: Colors.blue,
+                              shape: BoxShape.circle,
+                            ),
+                            child: PopupMenuButton<String>(
+                              icon: Icon(Icons.camera_alt, color: Colors.white),
+                              onSelected: (value) {
+                                if (value == 'gallery') {
+                                  _pickImage();
+                                } else if (value == 'camera') {
+                                  _takePhoto();
+                                }
+                              },
+                              itemBuilder: (BuildContext context) => [
+                                PopupMenuItem(
+                                  value: 'gallery',
+                                  child: Text('Choose from Gallery'),
+                                ),
+                                PopupMenuItem(
+                                  value: 'camera',
+                                  child: Text('Take a Photo'),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                    ],
                   ),
                   SizedBox(height: 16),
                   
-                  // Name and Last Visit
                   Text(
-                    'John Doe',
+                    _nameController.text.isNotEmpty 
+                        ? _nameController.text 
+                        : 'No name provided',
                     style: TextStyle(
                       fontSize: 22,
                       fontWeight: FontWeight.bold,
@@ -86,29 +302,37 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   ),
                   SizedBox(height: 4),
                   Text(
-                    'Last visit: ${DateTime.now().toLocal().toString().split(' ')[0]}',
+                    'Last updated: ${_userData?.data().toString().contains('updatedAt') == true
+                      ? _userData!['updatedAt']?.toDate()?.toString()?.split(' ')[0] ?? 'Unknown'
+                      : 'Never'}',
                     style: TextStyle(
                       color: Colors.grey[600],
                     ),
                   ),
                   SizedBox(height: 20),
                   
-                  // Edit Button
+                  if (_isUploadingImage)
+                    Padding(
+                      padding: EdgeInsets.only(bottom: 20),
+                      child: CircularProgressIndicator(),
+                    ),
+                  
                   ElevatedButton(
                     onPressed: () {
-                      setState(() {
-                        _isEditing = !_isEditing;
-                      });
+                      if (_isEditing) {
+                        _saveProfile();
+                      } else {
+                        setState(() => _isEditing = true);
+                      }
                     },
                     child: Text(_isEditing ? 'Save' : 'Edit'),
                   ),
                   SizedBox(height: 20),
                   
-                  // Editable Fields
-                  _buildEditableField('Your Email:', _emailController),
-                  _buildEditableField('Your Password:', _passwordController, isPassword: true),
+                  _buildEditableField('Your Name:', _nameController),
+                  _buildEditableField('Your Email:', _emailController, enabled: false),
                   _buildEditableField('Phone:', _phoneController),
-                  _buildEditableField('City:', _cityController),
+                  _buildEditableField('Country:', _countryController),
                 ],
               ),
             ),
@@ -116,34 +340,34 @@ class _ProfileScreenState extends State<ProfileScreen> {
         ),
       ),
       bottomNavigationBar: BottomNavigationBar(
-  items: const <BottomNavigationBarItem>[
-    BottomNavigationBarItem(
-      icon: Icon(Icons.home),
-      label: 'Home',
-    ),
-    BottomNavigationBarItem(
-      icon: Icon(Icons.person, color: Colors.blue),
-      label: 'Profile',
-    ),
-    BottomNavigationBarItem(
-      icon: Icon(Icons.cloud_upload),
-      label: 'Upload',
-    ),
-  ],
-  currentIndex: 1,
-  selectedItemColor: Colors.blue,
-  onTap: (index) {
-    if (index == 0) {
-      Navigator.pushReplacementNamed(context, '/home');
-    } else if (index == 2) {
-      Navigator.pushReplacementNamed(context, '/upload');
-    }
-  },
-),
+        items: const <BottomNavigationBarItem>[
+          BottomNavigationBarItem(
+            icon: Icon(Icons.home),
+            label: 'Home',
+          ),
+          BottomNavigationBarItem(
+            icon: Icon(Icons.person, color: Colors.blue),
+            label: 'Profile',
+          ),
+          BottomNavigationBarItem(
+            icon: Icon(Icons.cloud_upload),
+            label: 'Upload',
+          ),
+        ],
+        currentIndex: 1,
+        selectedItemColor: Colors.blue,
+        onTap: (index) {
+          if (index == 0) {
+            Navigator.pushReplacementNamed(context, '/home');
+          } else if (index == 2) {
+            Navigator.pushReplacementNamed(context, '/upload');
+          }
+        },
+      ),
     );
   }
 
-  Widget _buildEditableField(String label, TextEditingController controller, {bool isPassword = false}) {
+ Widget _buildEditableField(String label, TextEditingController controller, {bool enabled = true}) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 16.0),
       child: Column(
@@ -165,8 +389,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             ),
             child: TextField(
               controller: controller,
-              obscureText: isPassword && !_isEditing,
-              enabled: _isEditing,
+              enabled: _isEditing && enabled,
               decoration: InputDecoration(
                 border: InputBorder.none,
               ),
@@ -180,9 +403,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
   @override
   void dispose() {
     _emailController.dispose();
-    _passwordController.dispose();
     _phoneController.dispose();
-    _cityController.dispose();
+    _countryController.dispose();
+    _nameController.dispose();
     super.dispose();
   }
 }
