@@ -14,7 +14,7 @@ import 'package:flutter_application_1/auth_widget.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  
+
   await Firebase.initializeApp(
       options: DefaultFirebaseOptions.currentPlatform,
   );
@@ -48,10 +48,10 @@ class MyApp extends StatelessWidget {
         '/login': (context) => LoginScreen(),
         '/signup': (context) => SignupScreen(),
         '/home': (context) => HomeScreen(),
-        '/description': (context) => CarDetailsScreen(),
+        '/description': (context) => DescriptionScreen(),
         '/profile': (context) => ProfileScreen(),
         '/upload': (context) => UploadScreen(),
-        '/auth': (context) => AuthScreen(),
+        '/auth': (context) => AuthWidget(),
       },
     );
   }

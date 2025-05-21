@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter_application_1/Home.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 
 class AuthWidget extends StatefulWidget {
   final FirebaseAuth auth;
@@ -34,60 +35,72 @@ class _AuthScreenState extends State<AuthWidget> {
   }
 
   Future<void> _handleAuth() async {
-    setState(() {
-      _isLoading = true;
-      _errorMessage = null;
-    });
+  setState(() {
+    _isLoading = true;
+    _errorMessage = null;
+  });
 
-    try {
-      if (_isLoginView) {
-        // Login logic
-        await widget.auth.signInWithEmailAndPassword(
-          email: _emailController.text.trim(),
-          password: _passwordController.text.trim(),
-        );
-        // Navigate to HomeScreen after successful login
-        if (mounted) {
-          Navigator.of(context).pushReplacement(
-            MaterialPageRoute(builder: (context) => HomeScreen()),
-          );
-        }
-      } else {
-        // Registration logic
-        if (_passwordController.text != _confirmPasswordController.text) {
-          throw FirebaseAuthException(
-            code: 'passwords-mismatch',
-            message: 'Passwords do not match',
-          );
-        }
-        
-        await widget.auth.createUserWithEmailAndPassword(
-          email: _emailController.text.trim(),
-          password: _passwordController.text.trim(),
-        );
-        // After successful registration, switch to login view
-        if (mounted) {
-          setState(() {
-            _isLoginView = true;
-            _emailController.clear();
-            _passwordController.clear();
-            _confirmPasswordController.clear();
-          });
-          _scaffoldMessengerKey.currentState?.showSnackBar(
-            const SnackBar(content: Text('Registration successful! Please login')),
-          );
-        }
-      }
-    } on FirebaseAuthException catch (e) {
-      setState(() {
-        _errorMessage = _getErrorMessage(e.code);
-      });
-    } finally {
+  try {
+    if (_isLoginView) {
+      // Login logic
+      await widget.auth.signInWithEmailAndPassword(
+        email: _emailController.text.trim(),
+        password: _passwordController.text.trim(),
+      );
       if (mounted) {
-        setState(() => _isLoading = false);
+        Navigator.of(context).pushReplacement(
+          MaterialPageRoute(builder: (context) => HomeScreen()),
+        );
+      }
+    } else {
+      // Registration logic
+      if (_passwordController.text != _confirmPasswordController.text) {
+        throw FirebaseAuthException(
+          code: 'passwords-mismatch',
+          message: 'Passwords do not match',
+        );
+      }
+      
+      // Create user in Firebase Auth
+      final userCredential = await widget.auth.createUserWithEmailAndPassword(
+        email: _emailController.text.trim(),
+        password: _passwordController.text.trim(),
+      );
+      
+      // Create user profile in Firestore
+      await FirebaseFirestore.instance
+          .collection('users')
+          .doc(userCredential.user!.uid)
+          .set({
+            'name': '', // Will be updated when user fills profile
+            'email': _emailController.text.trim(),
+            'phone': '',
+            'city': '',
+            'createdAt': FieldValue.serverTimestamp(),
+          });
+      
+      if (mounted) {
+        setState(() {
+          _isLoginView = true;
+          _emailController.clear();
+          _passwordController.clear();
+          _confirmPasswordController.clear();
+        });
+        _scaffoldMessengerKey.currentState?.showSnackBar(
+          const SnackBar(content: Text('Registration successful! Please login')),
+        );
       }
     }
+  } on FirebaseAuthException catch (e) {
+    setState(() {
+      _errorMessage = _getErrorMessage(e.code);
+    });
+  } finally {
+    if (mounted) {
+      setState(() => _isLoading = false);
+    }
   }
+}
 
   String _getErrorMessage(String code) {
     switch (code) {
