@@ -45,8 +45,6 @@ class MyApp extends StatelessWidget {
               return const CircularProgressIndicator();
             }),
       routes: {
-        '/login': (context) => LoginScreen(),
-        '/signup': (context) => SignupScreen(),
         '/home': (context) => HomeScreen(),
         '/description': (context) => DescriptionScreen(),
         '/profile': (context) => ProfileScreen(),

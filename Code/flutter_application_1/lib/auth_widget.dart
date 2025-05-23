@@ -131,7 +131,7 @@ class _AuthScreenState extends State<AuthWidget> {
         body: Container(
           decoration: const BoxDecoration(
             image: DecorationImage(
-              image: AssetImage('assets/background.jpg'),
+              image: AssetImage('assets/car.jpg'),
               fit: BoxFit.cover,
             ),
           ),

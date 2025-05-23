@@ -44,25 +44,28 @@ class HomeScreen extends StatelessWidget {
               children: [
                 const Divider(thickness: 1, color: Colors.black), 
                 const Padding(
-                  padding: EdgeInsets.all(16.0),
-                  child: Text(
-                    'Welcome Message!!',
-                    style: TextStyle(
-                      fontSize: 24,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                ),
-                const Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
-                  child: Text(
-                    'Trending:',
-                    style: TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ),
+  padding: EdgeInsets.all(16.0),
+  child: Text(
+    '🚗 Welcome to CarSpotting!',
+    style: TextStyle(
+      fontSize: 28,
+      fontWeight: FontWeight.bold,
+      color: Colors.black, // Adds a distinctive brand color
+      letterSpacing: 1.2,
+    ),
+  ),
+),
+const Padding(
+  padding: EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
+  child: Text(
+    '🔥 Trending Now',
+    style: TextStyle(
+      fontSize: 20,
+      fontWeight: FontWeight.w600,
+      color: Colors.deepOrange, // Highlights the section
+    ),
+  ),
+),
                 ...snapshot.data!.docs.map((doc) {
                   final data = doc.data() as Map<String, dynamic>;
                   return _buildPictureItem(
@@ -116,62 +119,84 @@ class HomeScreen extends StatelessWidget {
   }
   
   Widget _buildPictureItem(BuildContext context, String title, String uploaderId, 
-      String views, String date, String? imageUrl, String docId) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        const Divider(thickness: 1, color: Colors.black),
-        GestureDetector(
-          onTap: () async {
-            final user = FirebaseAuth.instance.currentUser;
-            if (user != null) {
-              final doc = await _firestore.collection('pictures').doc(docId).get();
-              final data = doc.data() as Map<String, dynamic>;
-              final viewers = List<String>.from(data['viewers'] ?? []);
-              
-              if (!viewers.contains(user.uid)) {
-                await _firestore.collection('pictures').doc(docId).update({
-                  'views': FieldValue.increment(1),
-                  'viewers': FieldValue.arrayUnion([user.uid]),
-                });
-              }
-            }
-            
-            Navigator.pushNamed(
-              context, 
-              '/description',
-              arguments: docId,
-            );
-          },
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16.0),
+    String views, String date, String? imageUrl, String docId) {
+  return Card(
+    margin: EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+    elevation: 2,
+    shape: RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(12),
+    ),
+    child: InkWell(
+      borderRadius: BorderRadius.circular(12),
+      onTap: () async {
+        final user = FirebaseAuth.instance.currentUser;
+        if (user != null) {
+          final doc = await _firestore.collection('pictures').doc(docId).get();
+          final data = doc.data() as Map<String, dynamic>;
+          final viewers = List<String>.from(data['viewers'] ?? []);
+          
+          if (!viewers.contains(user.uid)) {
+            await _firestore.collection('pictures').doc(docId).update({
+              'views': FieldValue.increment(1),
+              'viewers': FieldValue.arrayUnion([user.uid]),
+            });
+          }
+        }
+        
+        Navigator.pushNamed(
+          context, 
+          '/description',
+          arguments: docId,
+        );
+      },
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          ClipRRect(
+            borderRadius: BorderRadius.vertical(top: Radius.circular(12)),
+            child: Container(
+              height: 220,
+              color: Colors.grey[200],
+              child: imageUrl != null 
+                  ? Image.network(
+                      imageUrl, 
+                      fit: BoxFit.cover,
+                      loadingBuilder: (context, child, loadingProgress) {
+                        if (loadingProgress == null) return child;
+                        return Center(
+                          child: CircularProgressIndicator(
+                            value: loadingProgress.expectedTotalBytes != null
+                                ? loadingProgress.cumulativeBytesLoaded / 
+                                  loadingProgress.expectedTotalBytes!
+                                : null,
+                          ),
+                        );
+                      },
+                    )
+                  : Center(
+                      child: Icon(
+                        Icons.car_rental,
+                        size: 60,
+                        color: Colors.grey[400],
+                      ),
+                    ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.all(12.0),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Container(
-                  height: 200,
-                  color: Colors.grey[300],
-                  child: imageUrl != null 
-                      ? Image.network(imageUrl, fit: BoxFit.cover)
-                      : const Center(
-                          child: Text(
-                            'Image Placeholder',
-                            style: TextStyle(
-                              fontSize: 18,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                        ),
-                ),
-                const SizedBox(height: 8),
                 Text(
                   title,
-                  style: const TextStyle(
-                    fontSize: 16,
+                  style: TextStyle(
+                    fontSize: 18,
                     fontWeight: FontWeight.bold,
                   ),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
                 ),
-                const SizedBox(height: 8),
+                SizedBox(height: 8),
                 FutureBuilder<DocumentSnapshot>(
                   future: _firestore.collection('users').doc(uploaderId).get(),
                   builder: (context, userSnapshot) {
@@ -180,12 +205,20 @@ class HomeScreen extends StatelessWidget {
                         children: [
                           CircleAvatar(
                             radius: 16,
-                            backgroundColor: Colors.grey,
-                            child: const Icon(Icons.person, color: Colors.white, size: 16),
+                            backgroundColor: Colors.grey[300],
+                            child: Icon(Icons.person, color: Colors.white, size: 16),
                           ),
-                          const SizedBox(width: 8),
+                          SizedBox(width: 8),
                           Text(
-                            'Loading... · $views · $date',
+                            'Loading...',
+                            style: TextStyle(
+                              color: Colors.grey[600],
+                              fontSize: 14,
+                            ),
+                          ),
+                          Spacer(),
+                          Text(
+                            '$views · $date',
                             style: TextStyle(
                               color: Colors.grey[600],
                               fontSize: 14,
@@ -200,12 +233,20 @@ class HomeScreen extends StatelessWidget {
                         children: [
                           CircleAvatar(
                             radius: 16,
-                            backgroundColor: Colors.grey,
-                            child: const Icon(Icons.person, color: Colors.white, size: 16),
+                            backgroundColor: Colors.grey[300],
+                            child: Icon(Icons.person, color: Colors.white, size: 16),
                           ),
-                          const SizedBox(width: 8),
+                          SizedBox(width: 8),
                           Text(
-                            'Unknown · $views · $date',
+                            'Anonymous',
+                            style: TextStyle(
+                              color: Colors.grey[600],
+                              fontSize: 14,
+                            ),
+                          ),
+                          Spacer(),
+                          Text(
+                            '$views · $date',
                             style: TextStyle(
                               color: Colors.grey[600],
                               fontSize: 14,
@@ -223,17 +264,35 @@ class HomeScreen extends StatelessWidget {
                       children: [
                         CircleAvatar(
                           radius: 16,
-                          backgroundColor: Colors.grey,
+                          backgroundColor: Colors.grey[300],
                           backgroundImage: profileImageUrl != null 
                               ? NetworkImage(profileImageUrl) 
                               : null,
                           child: profileImageUrl == null 
-                              ? const Icon(Icons.person, color: Colors.white, size: 16)
+                              ? Icon(Icons.person, color: Colors.white, size: 16)
                               : null,
                         ),
-                        const SizedBox(width: 8),
+                        SizedBox(width: 8),
                         Text(
-                          '$userName · $views · $date',
+                          userName,
+                          style: TextStyle(
+                            color: Colors.grey[600],
+                            fontSize: 14,
+                          ),
+                        ),
+                        Spacer(),
+                        Icon(Icons.remove_red_eye, size: 16, color: Colors.grey),
+                        SizedBox(width: 4),
+                        Text(
+                          views.split(' ')[0],
+                          style: TextStyle(
+                            color: Colors.grey[600],
+                            fontSize: 14,
+                          ),
+                        ),
+                        SizedBox(width: 8),
+                        Text(
+                          date,
                           style: TextStyle(
                             color: Colors.grey[600],
                             fontSize: 14,
@@ -246,8 +305,13 @@ class HomeScreen extends StatelessWidget {
               ],
             ),
           ),
-        ),
-      ],
-    );
-  }
+        ],
+      ),
+    ),
+  );
 }
+}
+
+
+
+
