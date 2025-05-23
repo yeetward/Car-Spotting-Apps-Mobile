@@ -1,8 +1,29 @@
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:url_launcher/url_launcher.dart';
+import 'dart:io' show Platform;
 
 class DescriptionScreen extends StatelessWidget {
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
+  Future<void> _openMap(BuildContext context, double latitude, double longitude) async {
+  final String url = Platform.isAndroid
+      ? 'geo:$latitude,$longitude?q=$latitude,$longitude'
+      : 'https://maps.apple.com/?q=$latitude,$longitude';
+
+  if (await canLaunchUrl(Uri.parse(url))) {
+    await launchUrl(Uri.parse(url));
+  } else {
+    // Fallback to browser URL
+    final fallbackUrl = 'https://www.google.com/maps/search/?api=1&query=$latitude,$longitude';
+    if (await canLaunchUrl(Uri.parse(fallbackUrl))) {
+      await launchUrl(Uri.parse(fallbackUrl));
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Could not launch maps')),
+      );
+    }
+  }
+}
 
   @override
   Widget build(BuildContext context) {
@@ -163,6 +184,38 @@ class DescriptionScreen extends StatelessWidget {
                     height: 1.5,
                   ),
                 ),
+
+                const SizedBox(height: 20),
+
+                // Location Section
+              if (data['latitude'] != null && data['longitude'] != null) ...[
+                const Text(
+                  'Location:',
+                  style: TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    Icon(Icons.location_on, color: Colors.red),
+                    SizedBox(width: 8),
+                    GestureDetector(
+                      onTap: () => _openMap(context, data['latitude'], data['longitude']),
+                      child: Text(
+                        'View on Map',
+                        style: TextStyle(
+                          fontSize: 16,
+                          color: Colors.blue,
+                          decoration: TextDecoration.underline,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                SizedBox(height: 20),
+              ],
               ],
             ),
           );

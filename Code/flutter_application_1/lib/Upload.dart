@@ -4,6 +4,7 @@ import 'package:firebase_storage/firebase_storage.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'dart:io';
+import 'package:location/location.dart';
 
 class UploadScreen extends StatefulWidget {
   @override
@@ -19,6 +20,10 @@ class _UploadScreenState extends State<UploadScreen> {
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
   final FirebaseAuth _auth = FirebaseAuth.instance;
   bool _isUploading = false;
+
+  double? _latitude;
+  double? _longitude;
+  
 
   Future<void> _pickImage() async {
     try {
@@ -41,6 +46,41 @@ class _UploadScreenState extends State<UploadScreen> {
       );
     }
   }
+
+    // Add location capture method
+Future<void> _getLocation() async {
+  try {
+    Location location = Location();
+    bool serviceEnabled = await location.serviceEnabled();
+    if (!serviceEnabled) {
+      serviceEnabled = await location.requestService();
+      if (!serviceEnabled) return;
+    }
+    
+    PermissionStatus permission = await location.hasPermission();
+    if (permission == PermissionStatus.denied) {
+      permission = await location.requestPermission();
+      if (permission != PermissionStatus.granted) return;
+    }
+    
+    LocationData locationData = await location.getLocation();
+    setState(() {
+      _latitude = locationData.latitude;
+      _longitude = locationData.longitude;
+    });
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('Location obtained successfully!'),
+        duration: Duration(seconds: 2),
+        backgroundColor: Colors.green,
+      ),
+    );
+    
+  } catch (e) {
+    print("Error getting location: $e");
+  }
+}
 
   Future<void> _uploadImage() async {
     if (_selectedImage == null || _nameController.text.isEmpty) return;
@@ -71,6 +111,8 @@ class _UploadScreenState extends State<UploadScreen> {
       'uploadDate': Timestamp.now(),
       'views': 0,
       'viewers': [],
+      'latitude': _latitude,
+     'longitude': _longitude,
     });
 
       // Show success message
@@ -276,26 +318,43 @@ class _UploadScreenState extends State<UploadScreen> {
               padding: const EdgeInsets.all(16.0),
               child: SizedBox(
                 width: double.infinity,
-                child: ElevatedButton(
-                  onPressed: (_selectedImage == null || _isUploading) 
-                      ? null 
-                      : _uploadImage,
-                  style: ElevatedButton.styleFrom(
-                    padding: EdgeInsets.symmetric(vertical: 16),
-                    backgroundColor: (_selectedImage == null || _isUploading) 
-                        ? Colors.grey 
-                        : Colors.blue,
+                child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        ElevatedButton(
+          onPressed: _getLocation,
+          style: ElevatedButton.styleFrom(
+            backgroundColor: Colors.green,
+            minimumSize: Size(double.infinity, 50),
+          ),
+          child: const Text(
+            'put Location',
+            style: TextStyle(fontSize: 16, color: Colors.white),
+          ),
+        ),
+        const SizedBox(height: 16), // Spacing
+        ElevatedButton(
+          onPressed: (_selectedImage == null || _isUploading) 
+              ? null 
+              : _uploadImage,
+          style: ElevatedButton.styleFrom(
+            padding: EdgeInsets.symmetric(vertical: 16),
+            backgroundColor: (_selectedImage == null || _isUploading) 
+                ? Colors.grey 
+                : Colors.blue,
+          ),
+          child: _isUploading
+              ? const CircularProgressIndicator(color: Colors.white)
+              : const Text(
+                  'Upload',
+                  style: TextStyle(
+                    fontSize: 18,
+                    color: Colors.white,
                   ),
-                  child: _isUploading
-                      ? const CircularProgressIndicator(color: Colors.white)
-                      : const Text(
-                          'Upload',
-                          style: TextStyle(
-                            fontSize: 18,
-                            color: Colors.white,
-                          ),
-                        ),
                 ),
+        ),
+      ],
+    ),
               ),
             ),
 
