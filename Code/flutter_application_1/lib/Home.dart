@@ -3,7 +3,18 @@ import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
 class HomeScreen extends StatelessWidget {
-  final FirebaseFirestore _firestore = FirebaseFirestore.instance;
+  final FirebaseFirestore firestore;
+  final FirebaseAuth auth;
+
+  // Constructor with dependency injection
+  HomeScreen({
+    FirebaseFirestore? firestore, 
+    FirebaseAuth? auth,
+    Key? key,
+  }) : 
+    firestore = firestore ?? FirebaseFirestore.instance,
+    auth = auth ?? FirebaseAuth.instance,
+    super(key: key);
 
   @override
   Widget build(BuildContext context) {
@@ -17,14 +28,14 @@ class HomeScreen extends StatelessWidget {
           IconButton(
             icon: const Icon(Icons.logout, color: Colors.white),
             onPressed: () {
-              FirebaseAuth.instance.signOut();
+              auth.signOut();
               Navigator.pushReplacementNamed(context, '/auth');
             },
           ),
         ],
       ),
       body: StreamBuilder<QuerySnapshot>(
-        stream: _firestore.collection('pictures').orderBy('uploadDate', descending: true).snapshots(),
+        stream: firestore.collection('pictures').orderBy('uploadDate', descending: true).snapshots(),
         builder: (context, snapshot) {
           if (snapshot.hasError) {
             return Center(child: Text('Error: ${snapshot.error}'));
@@ -129,14 +140,14 @@ const Padding(
     child: InkWell(
       borderRadius: BorderRadius.circular(12),
       onTap: () async {
-        final user = FirebaseAuth.instance.currentUser;
+        final user = auth.currentUser;
         if (user != null) {
-          final doc = await _firestore.collection('pictures').doc(docId).get();
+          final doc = await firestore.collection('pictures').doc(docId).get();
           final data = doc.data() as Map<String, dynamic>;
           final viewers = List<String>.from(data['viewers'] ?? []);
           
           if (!viewers.contains(user.uid)) {
-            await _firestore.collection('pictures').doc(docId).update({
+            await firestore.collection('pictures').doc(docId).update({
               'views': FieldValue.increment(1),
               'viewers': FieldValue.arrayUnion([user.uid]),
             });
@@ -198,7 +209,7 @@ const Padding(
                 ),
                 SizedBox(height: 8),
                 FutureBuilder<DocumentSnapshot>(
-                  future: _firestore.collection('users').doc(uploaderId).get(),
+                  future: firestore.collection('users').doc(uploaderId).get(),
                   builder: (context, userSnapshot) {
                     if (userSnapshot.connectionState == ConnectionState.waiting) {
                       return Row(
