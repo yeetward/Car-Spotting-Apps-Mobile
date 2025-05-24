@@ -4,7 +4,13 @@ import 'package:url_launcher/url_launcher.dart';
 import 'dart:io' show Platform;
 
 class DescriptionScreen extends StatelessWidget {
-  final FirebaseFirestore _firestore = FirebaseFirestore.instance;
+  final FirebaseFirestore firestore;
+  
+   DescriptionScreen({
+    FirebaseFirestore? firestore,
+    Key? key,
+  }) : firestore = firestore ?? FirebaseFirestore.instance,
+       super(key: key);
   Future<void> _openMap(BuildContext context, double latitude, double longitude) async {
   final String url = Platform.isAndroid
       ? 'geo:$latitude,$longitude?q=$latitude,$longitude'
@@ -43,7 +49,7 @@ class DescriptionScreen extends StatelessWidget {
         elevation: 0,
       ),
       body: FutureBuilder<DocumentSnapshot>(
-        future: _firestore.collection('pictures').doc(docId).get(),
+        future: firestore.collection('pictures').doc(docId).get(),
         builder: (context, snapshot) {
           if (snapshot.hasError) {
             return Center(child: Text('Error: ${snapshot.error}'));
@@ -86,7 +92,7 @@ class DescriptionScreen extends StatelessWidget {
                 
                 // Uploader and Date
                 FutureBuilder<DocumentSnapshot>(
-                  future: _firestore.collection('users').doc(data['uploaderId']).get(),
+                  future: firestore.collection('users').doc(data['uploaderId']).get(),
                   builder: (context, userSnapshot) {
                     if (userSnapshot.connectionState == ConnectionState.waiting) {
                       return Row(
