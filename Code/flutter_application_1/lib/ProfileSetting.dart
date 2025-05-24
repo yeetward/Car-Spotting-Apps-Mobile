@@ -6,6 +6,16 @@ import 'package:image_picker/image_picker.dart';
 import 'dart:io';
 
 class ProfileScreen extends StatefulWidget {
+  final FirebaseAuth auth;
+  final FirebaseFirestore firestore;
+
+   ProfileScreen({
+    Key? key,
+    FirebaseAuth? auth,
+    FirebaseFirestore? firestore,
+  })  : auth = auth ?? FirebaseAuth.instance,
+        firestore = firestore ?? FirebaseFirestore.instance,
+        super(key: key);
   @override
   _ProfileScreenState createState() => _ProfileScreenState();
 }
@@ -35,9 +45,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
     setState(() => _isLoading = true);
     
     try {
-      _currentUser = FirebaseAuth.instance.currentUser;
+      _currentUser = widget.auth.currentUser;
       if (_currentUser != null) {
-        _userData = await FirebaseFirestore.instance
+        _userData = await widget.firestore
             .collection('users')
             .doc(_currentUser!.uid)
             .get();
@@ -51,7 +61,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           _profileImageUrl = data['profileImageUrl'] ?? _currentUser?.photoURL;
         } else {
           // Create user document with all required fields
-          await FirebaseFirestore.instance
+          await widget.firestore
               .collection('users')
               .doc(_currentUser!.uid)
               .set({
@@ -64,7 +74,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 'updatedAt': FieldValue.serverTimestamp(),
               });
               
-          _userData = await FirebaseFirestore.instance
+          _userData = await widget.firestore
               .collection('users')
               .doc(_currentUser!.uid)
               .get();
@@ -135,7 +145,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       final downloadUrl = await snapshot.ref.getDownloadURL();
       
       // Update Firestore with new image URL
-      await FirebaseFirestore.instance
+      await widget.firestore
           .collection('users')
           .doc(_currentUser!.uid)
           .update({
@@ -176,7 +186,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       }
       
       // Update profile data
-      await FirebaseFirestore.instance
+      await widget.firestore
           .collection('users')
           .doc(_currentUser!.uid)
           .update({
