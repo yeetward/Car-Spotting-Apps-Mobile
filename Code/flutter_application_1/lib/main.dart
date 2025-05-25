@@ -8,7 +8,23 @@ import 'Widget/Description.dart';
 import 'Widget/ProfileSetting.dart';
 import 'Widget/Upload.dart';
 import 'Screen/auth_widget.dart';
-import 'firebase_options.dart';
+import 'firebase/firebase_options.dart';
+
+
+Future<void> main() async {
+  // Ensures Flutter engine is initialized before Firebase
+  WidgetsFlutterBinding.ensureInitialized();
+  // Initialize Firebase with platform-specific options
+  await Firebase.initializeApp(
+    options: DefaultFirebaseOptions.currentPlatform,
+  );
+
+  //add delay 
+  await Future.delayed(Duration(milliseconds: 300));
+
+
+  runApp(const MyApp());
+}
 
 class MyApp extends StatelessWidget {
   final FirebaseAuth? auth;
@@ -18,6 +34,7 @@ class MyApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Use provided FirebaseAuth 
     final FirebaseAuth firebaseAuth = auth ?? FirebaseAuth.instance;
 
     return MaterialApp(
@@ -26,6 +43,8 @@ class MyApp extends StatelessWidget {
         primarySwatch: Colors.blue,
         visualDensity: VisualDensity.adaptivePlatformDensity,
       ),
+
+      // Display different screens depending on user's authentication state
       home: StreamBuilder<User?>(
         stream: firebaseAuth.authStateChanges(),
         builder: (context, snapshot) {
@@ -42,6 +61,8 @@ class MyApp extends StatelessWidget {
           );
         },
       ),
+
+      // Named route definitions
       routes: {
         '/home': (context) => HomeScreen(auth: firebaseAuth),
         '/description': (context) => DescriptionScreen(),
@@ -53,12 +74,3 @@ class MyApp extends StatelessWidget {
   }
 }
 
-Future<void> main() async {
-  WidgetsFlutterBinding.ensureInitialized();
-  await Firebase.initializeApp(
-    options: DefaultFirebaseOptions.currentPlatform,
-  );
-
-  await Future.delayed(Duration(milliseconds: 300));
-  runApp(const MyApp());
-}

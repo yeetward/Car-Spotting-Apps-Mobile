@@ -6,6 +6,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'dart:io';
 import 'package:location/location.dart';
 
+// Upload screen widget for image uploading with metadata and location
 class UploadScreen extends StatefulWidget {
   final FirebaseAuth? auth;
   final FirebaseFirestore? firestore;
@@ -34,7 +35,7 @@ class _UploadScreenState extends State<UploadScreen> {
   double? _latitude;
   double? _longitude;
   
-
+  // Picks an image from the device's gallery
   Future<void> _pickImage() async {
     try {
       final XFile? image = await _picker.pickImage(
@@ -92,6 +93,7 @@ Future<void> _getLocation() async {
   }
 }
 
+  // Uploads image and associated data to Firebase
   Future<void> _uploadImage() async {
     if (_selectedImage == null || _nameController.text.isEmpty) return;
 
@@ -152,52 +154,62 @@ Future<void> _getLocation() async {
     }
   }
 
+  // Deletes image and its metadata from Firebase
   Future<void> _deleteImage(String docId, String imageUrl) async {
-    try {
-      final user = _auth.currentUser;
-      if (user == null) return;
+  try {
+    // Check if widget is still mounted before any UI operations
+    if (!mounted) return;
 
-      // Show confirmation dialog
-      bool confirmDelete = await showDialog(
-        context: context,
-        builder: (context) => AlertDialog(
-          title: const Text('Delete Picture'),
-          content: const Text('Are you sure you want to delete this picture?'),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context, false),
-              child: const Text('Cancel'),
-            ),
-            TextButton(
-              onPressed: () => Navigator.pop(context, true),
-              child: const Text('Delete', style: TextStyle(color: Colors.red)),
-            ),
-          ],
-        ),
-      );
+    final user = _auth.currentUser;
+    if (user == null) return;
 
-      if (confirmDelete != true) return;
+    // Show confirmation dialog
+    bool? confirmDelete = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Delete Picture'),
+        content: const Text('Are you sure you want to delete this picture?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Delete', style: TextStyle(color: Colors.red)),
+          ),
+        ],
+      ),
+    );
 
-      // Delete from Firestore
-      await _firestore.collection('pictures').doc(docId).delete();
+    // Handle null (when dialog is dismissed without selection)
+    if (confirmDelete != true) return;
 
-      // Delete from Storage
-      final ref = _storage.refFromURL(imageUrl);
-      await ref.delete();
+    // Delete from Firestore
+    await _firestore.collection('pictures').doc(docId).delete();
 
+    // Delete from Storage
+    final ref = _storage.refFromURL(imageUrl);
+    await ref.delete();
+
+    // Only show success if still mounted
+    if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('Picture deleted successfully'),
           duration: Duration(seconds: 2),
         ),
       );
-    } catch (e) {
-      print("Error deleting: $e");
+    }
+  } catch (e) {
+    print("Error deleting: $e");
+    if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('Failed to delete: ${e.toString()}')),
       );
     }
   }
+}
 
   @override
   Widget build(BuildContext context) {

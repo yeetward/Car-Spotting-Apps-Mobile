@@ -7,9 +7,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_application_1/main.dart';
 import 'package:flutter_application_1/Screen/auth_widget.dart';
 import 'package:flutter_application_1/Widget/Home.dart';
-import 'package:flutter_application_1/description.dart';
-import 'package:flutter_application_1/profilesetting.dart';
-import 'package:flutter_application_1/upload.dart';
+import 'package:flutter_application_1/Widget/description.dart';
+import 'package:flutter_application_1/Widget/profilesetting.dart';
+import 'package:flutter_application_1/Widget/upload.dart';
 
 
 

@@ -77,7 +77,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 'updatedAt': FieldValue.serverTimestamp(),
               });
               
-          _userData = await widget.firestore
+          _userData = await widget.firestore // Reload data
               .collection('users')
               .doc(_currentUser!.uid)
               .get();
@@ -90,6 +90,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     }
   }
 
+  // Pick image from gallery
   Future<void> _pickImage() async {
     try {
       final XFile? image = await _picker.pickImage(
@@ -112,6 +113,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     }
   }
 
+  // Capture image from camera
   Future<void> _takePhoto() async {
     try {
       final XFile? image = await _picker.pickImage(
@@ -134,6 +136,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     }
   }
 
+  // Upload selected profile image to Firebase Storage and update Firestore + Auth
   Future<void> _uploadProfileImage() async {
     if (_profileImageFile == null) return;
     
@@ -177,6 +180,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     }
   }
 
+  // Save profile updates
   Future<void> _saveProfile() async {
     if (_currentUser == null) return;
     
@@ -251,7 +255,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 borderRadius: BorderRadius.circular(12),
                 boxShadow: [
                   BoxShadow(
-                    color: Colors.black.withOpacity(0.1),
+                    color: Colors.black,
                     blurRadius: 10,
                     spreadRadius: 2,
                   ),
@@ -304,6 +308,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   ),
                   SizedBox(height: 16),
                   
+                  // Last updated date
                   Text(
                     _nameController.text.isNotEmpty 
                         ? _nameController.text 
@@ -330,6 +335,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       child: CircularProgressIndicator(),
                     ),
                   
+                  // Edit/Save button
                   ElevatedButton(
                     onPressed: () {
                       if (_isEditing) {
