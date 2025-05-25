@@ -68,7 +68,7 @@ The application was tested on the following platforms:
 - ⚠️ **Chrome Web Browser**  
   Not recommended:  
   - Limited support for file operations  
-  - Image uploads and downloads from Firebase Storage fail due to unsupported File objects and CORS issues
+  - Image uploads and load from Firebase Storage fail due to unsupported File objects and CORS issues
 
 ## Known Limitations
 - ❌ **iOS not tested:** Due to macOS dependency, iOS behavior may differ or fail on some features.  
