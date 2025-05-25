@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'dart:io' show Platform;
+import 'package:flutter_application_1/date_utilis.dart' as mydate;
+
 
 class DescriptionScreen extends StatelessWidget {
   final FirebaseFirestore firestore;
@@ -150,7 +152,7 @@ class DescriptionScreen extends StatelessWidget {
                               ),
                             ),
                             Text(
-                              _formatDate(data['uploadDate']?.toDate()),
+                              mydate.DateUtils.formatDate(data['uploadDate']?.toDate()),
                               style: TextStyle(
                                 fontSize: 12,
                                 color: Colors.grey[600],

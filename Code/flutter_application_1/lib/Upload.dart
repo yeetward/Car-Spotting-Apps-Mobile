@@ -7,6 +7,16 @@ import 'dart:io';
 import 'package:location/location.dart';
 
 class UploadScreen extends StatefulWidget {
+  final FirebaseAuth? auth;
+  final FirebaseFirestore? firestore;
+  final FirebaseStorage? storage;
+
+  const UploadScreen({
+    this.auth,
+    this.firestore,
+    this.storage,
+    Key? key,
+  }) : super(key: key);
   @override
   _UploadScreenState createState() => _UploadScreenState();
 }
@@ -334,6 +344,7 @@ Future<void> _getLocation() async {
         ),
         const SizedBox(height: 16), // Spacing
         ElevatedButton(
+          key: const Key('upload-button'),
           onPressed: (_selectedImage == null || _isUploading) 
               ? null 
               : _uploadImage,

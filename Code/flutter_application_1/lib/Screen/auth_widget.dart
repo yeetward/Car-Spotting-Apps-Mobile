@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter_application_1/Home.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:flutter_application_1/auth_utils.dart';
 
 class AuthWidget extends StatefulWidget {
   final FirebaseAuth auth;
@@ -93,7 +94,7 @@ class _AuthScreenState extends State<AuthWidget> {
     }
   } on FirebaseAuthException catch (e) {
     setState(() {
-      _errorMessage = _getErrorMessage(e.code);
+      _errorMessage = AuthUtils.getErrorMessage(e.code);
     });
   } finally {
     if (mounted) {

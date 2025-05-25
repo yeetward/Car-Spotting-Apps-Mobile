@@ -3,11 +3,11 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 
 import 'Home.dart';
-import 'auth_screens.dart';
+import 'Screen/auth_screens.dart';
 import 'Description.dart';
 import 'ProfileSetting.dart';
 import 'Upload.dart';
-import 'auth_widget.dart';
+import 'Screen/auth_widget.dart';
 import 'firebase_options.dart';
 
 class MyApp extends StatelessWidget {

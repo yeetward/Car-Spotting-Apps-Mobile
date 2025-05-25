@@ -5,10 +5,13 @@ import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:flutter/material.dart';
 
 import 'package:flutter_application_1/main.dart';
-import 'package:flutter_application_1/auth_widget.dart';
+import 'package:flutter_application_1/Screen/auth_widget.dart';
 import 'package:flutter_application_1/Home.dart';
 import 'package:flutter_application_1/description.dart';
 import 'package:flutter_application_1/profilesetting.dart';
+import 'package:flutter_application_1/upload.dart';
+
+
 
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -172,5 +175,64 @@ void main() {
 });
 
   });
+
+
+  group('UploadScreen Tests', () {
+  testWidgets('displays upload form', (tester) async {
+    // Setup mock auth
+    final mockAuth = MockFirebaseAuth(
+      signedIn: true,
+      mockUser: MockUser(uid: 'testuid'),
+    );
+
+    // Setup mock Firestore
+    final fakeFirestore = FakeFirebaseFirestore();
+
+    // Build our app
+    await tester.pumpWidget(
+      MaterialApp(
+        home: UploadScreen(),
+      ),
+    );
+
+    // Verify initial state
+    expect(find.text('Upload'), findsNWidgets(3));
+    expect(find.text('Tap to select picture'), findsOneWidget);
+    expect(find.text('Select Picture'), findsOneWidget);
+    expect(find.text('Enter picture name'), findsOneWidget);
+    expect(find.text('Enter description'), findsOneWidget);
+  });
+
+  testWidgets('can select image and fill form', (tester) async {
+    // Setup mocks
+    final mockAuth = MockFirebaseAuth(
+      signedIn: true,
+      mockUser: MockUser(uid: 'testuid'),
+    );
+    final fakeFirestore = FakeFirebaseFirestore();
+
+    // Build our app
+    await tester.pumpWidget(
+      MaterialApp(
+        home: UploadScreen(),
+      ),
+    );
+
+    // Tap select picture button
+    await tester.tap(find.text('Select Picture'));
+    await tester.pump();
+
+    // Enter text in fields
+    await tester.enterText(find.byType(TextField).at(0), 'Test Car');
+    await tester.enterText(find.byType(TextField).at(1), 'Test Description');
+    await tester.pump();
+
+    // Verify text was entered
+    expect(find.text('Test Car'), findsOneWidget);
+    expect(find.text('Test Description'), findsOneWidget);
+  });
+
+
+});
 
 }
