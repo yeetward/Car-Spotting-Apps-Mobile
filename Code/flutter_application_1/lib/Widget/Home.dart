@@ -137,11 +137,13 @@ class HomeScreen extends StatelessWidget {
     );
   }
 
+  // Utility function to format DateTime objects
   String _formatDate(DateTime? date) {
     if (date == null) return 'Unknown date';
     return '${date.day}/${date.month}/${date.year}';
   }
   
+  // Widget builder for each picture card
   Widget _buildPictureItem(BuildContext context, String title, String uploaderId, 
     String views, String date, String? imageUrl, String docId) {
   return Card(
@@ -154,11 +156,14 @@ class HomeScreen extends StatelessWidget {
       borderRadius: BorderRadius.circular(12),
       onTap: () async {
         final user = auth.currentUser;
+
+        // Handle view tracking
         if (user != null) {
           final doc = await firestore.collection('pictures').doc(docId).get();
           final data = doc.data() as Map<String, dynamic>;
           final viewers = List<String>.from(data['viewers'] ?? []);
           
+           // Update view count if user hasn’t viewed before
           if (!viewers.contains(user.uid)) {
             await firestore.collection('pictures').doc(docId).update({
               'views': FieldValue.increment(1),
@@ -167,6 +172,7 @@ class HomeScreen extends StatelessWidget {
           }
         }
         
+        // Navigate to picture description
         Navigator.pushNamed(
           context, 
           '/description',
@@ -175,8 +181,11 @@ class HomeScreen extends StatelessWidget {
       },
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
+        
+        // Image section
         children: [
           ClipRRect(
+
             borderRadius: BorderRadius.vertical(top: Radius.circular(12)),
             child: Container(
               height: 220,
@@ -206,11 +215,14 @@ class HomeScreen extends StatelessWidget {
                     ),
             ),
           ),
+
+           // Text section below image
           Padding(
             padding: const EdgeInsets.all(12.0),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                // Title
                 Text(
                   title,
                   style: TextStyle(
@@ -221,9 +233,12 @@ class HomeScreen extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                 ),
                 SizedBox(height: 8),
+
+                 // FutureBuilder for uploader info
                 FutureBuilder<DocumentSnapshot>(
                   future: firestore.collection('users').doc(uploaderId).get(),
                   builder: (context, userSnapshot) {
+                     // Loading state
                     if (userSnapshot.connectionState == ConnectionState.waiting) {
                       return Row(
                         children: [
@@ -252,6 +267,7 @@ class HomeScreen extends StatelessWidget {
                       );
                     }
                     
+                    // Error or no user data
                     if (userSnapshot.hasError || !userSnapshot.hasData || !userSnapshot.data!.exists) {
                       return Row(
                         children: [
@@ -280,6 +296,7 @@ class HomeScreen extends StatelessWidget {
                       );
                     }
                     
+                    // Show uploader info with image if available
                     final userData = userSnapshot.data!.data() as Map<String, dynamic>;
                     final profileImageUrl = userData['profileImageUrl'];
                     final userName = userData['name'] ?? 'Anonymous';

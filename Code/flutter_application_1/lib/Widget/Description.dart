@@ -19,6 +19,7 @@ class DescriptionScreen extends StatelessWidget {
       ? 'geo:$latitude,$longitude?q=$latitude,$longitude'
       : 'https://maps.apple.com/?q=$latitude,$longitude';
 
+  // Method to launch maps app or browser with given coordinates
   if (await canLaunchUrl(Uri.parse(url))) {
     await launchUrl(Uri.parse(url));
   } else {
@@ -36,6 +37,7 @@ class DescriptionScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Retrieve the document ID passed as an argument
     final String docId = ModalRoute.of(context)!.settings.arguments as String;
 
     return Scaffold(
@@ -44,7 +46,7 @@ class DescriptionScreen extends StatelessWidget {
         leading: IconButton(
           icon: const Icon(Icons.arrow_back, color: Colors.white),
           onPressed: () {
-            Navigator.pop(context);
+            Navigator.pop(context); // Navigate back
           },
         ),
         title: const Text('Details', style: TextStyle(color: Colors.white)),
@@ -52,6 +54,8 @@ class DescriptionScreen extends StatelessWidget {
         elevation: 0,
       ),
       body: FutureBuilder<DocumentSnapshot>(
+
+        // Fetch picture document from Firestore
         future: firestore.collection('pictures').doc(docId).get(),
         builder: (context, snapshot) {
           if (snapshot.hasError) {
@@ -73,6 +77,7 @@ class DescriptionScreen extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                // Display the image or placeholder
                 Container(
                   height: 300,
                   width: double.infinity,

@@ -9,6 +9,8 @@ class ProfileScreen extends StatefulWidget {
   final FirebaseAuth auth;
   final FirebaseFirestore firestore;
 
+
+  // Constructor with optional dependency injection
    ProfileScreen({
     Key? key,
     FirebaseAuth? auth,
@@ -38,7 +40,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   @override
   void initState() {
     super.initState();
-    _loadUserData();
+    _loadUserData(); // Fetch user info on screen load
   }
 
   Future<void> _loadUserData() async {
@@ -53,11 +55,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
             .get();
             
         if (_userData!.exists) {
+           // Populate form with existing data
           final data = _userData!.data() as Map<String, dynamic>;
           _nameController.text = data['name'] ?? '';
           _emailController.text = _currentUser!.email ?? '';
           _phoneController.text = data['phone'] ?? '';
-          _countryController.text = data['city'] ?? '';
+          _countryController.text = data['country'] ?? ''; 
           _profileImageUrl = data['profileImageUrl'] ?? _currentUser?.photoURL;
         } else {
           // Create user document with all required fields
@@ -68,7 +71,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 'name': _currentUser!.displayName ?? '',
                 'email': _currentUser!.email ?? '',
                 'phone': '',
-                'city': '',
+                'country': '',
                 'profileImageUrl': _currentUser?.photoURL,
                 'createdAt': FieldValue.serverTimestamp(),
                 'updatedAt': FieldValue.serverTimestamp(),
