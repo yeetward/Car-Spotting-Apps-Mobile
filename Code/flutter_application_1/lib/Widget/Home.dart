@@ -6,7 +6,7 @@ class HomeScreen extends StatelessWidget {
   final FirebaseFirestore firestore;
   final FirebaseAuth auth;
 
-  // Constructor with dependency injection
+  // Constructor with optional dependency injection for testing
   HomeScreen({
     FirebaseFirestore? firestore, 
     FirebaseAuth? auth,
@@ -25,15 +25,19 @@ class HomeScreen extends StatelessWidget {
         centerTitle: true,
         elevation: 0,
         actions: [
+          // Logout button
+
           IconButton(
             icon: const Icon(Icons.logout, color: Colors.white),
             onPressed: () {
-              auth.signOut();
-              Navigator.pushReplacementNamed(context, '/auth');
+              auth.signOut(); // Sign out current user
+              Navigator.pushReplacementNamed(context, '/auth'); // Redirect to auth screen
             },
           ),
         ],
       ),
+
+      // StreamBuilder to listen for live updates from Firestore
       body: StreamBuilder<QuerySnapshot>(
         stream: firestore.collection('pictures').orderBy('uploadDate', descending: true).snapshots(),
         builder: (context, snapshot) {
@@ -49,34 +53,41 @@ class HomeScreen extends StatelessWidget {
             return const Center(child: Text('No pictures available'));
           }
 
+          // Build list of picture cards
           return SingleChildScrollView(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const Divider(thickness: 1, color: Colors.black), 
+
+                // Welcome header
                 const Padding(
-  padding: EdgeInsets.all(16.0),
-  child: Text(
-    '🚗 Welcome to CarSpotting!',
-    style: TextStyle(
-      fontSize: 28,
-      fontWeight: FontWeight.bold,
-      color: Colors.black, // Adds a distinctive brand color
-      letterSpacing: 1.2,
-    ),
-  ),
-),
-const Padding(
-  padding: EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
-  child: Text(
-    '🔥 Trending Now',
-    style: TextStyle(
-      fontSize: 20,
-      fontWeight: FontWeight.w600,
-      color: Colors.deepOrange, // Highlights the section
-    ),
-  ),
-),
+                padding: EdgeInsets.all(16.0),
+                child: Text(
+                  '🚗 Welcome to CarSpotting!',
+                  style: TextStyle(
+                    fontSize: 28,
+                    fontWeight: FontWeight.bold,
+                    color: Colors.black, // Adds a distinctive brand color
+                    letterSpacing: 1.2,
+                  ),
+                ),
+              ),
+
+              // Trending label
+              const Padding(
+                padding: EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
+                child: Text(
+                  '🔥 Trending Now',
+                  style: TextStyle(
+                    fontSize: 20,
+                    fontWeight: FontWeight.w600,
+                    color: Colors.deepOrange, // Highlights the section
+                  ),
+                ),
+              ),
+              
+              // Map Firestore documents to widgets
                 ...snapshot.data!.docs.map((doc) {
                   final data = doc.data() as Map<String, dynamic>;
                   return _buildPictureItem(
@@ -94,6 +105,8 @@ const Padding(
           );
         },
       ),
+
+      // Bottom navigation bar
       bottomNavigationBar: BottomNavigationBar(
         unselectedItemColor: Colors.white,
         backgroundColor: Colors.black,

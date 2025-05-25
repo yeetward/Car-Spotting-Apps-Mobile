@@ -8,6 +8,7 @@ import 'package:flutter_application_1/date_utilis.dart' as mydate;
 class DescriptionScreen extends StatelessWidget {
   final FirebaseFirestore firestore;
   
+  // Constructor with optional dependency injection for testing
    DescriptionScreen({
     FirebaseFirestore? firestore,
     Key? key,

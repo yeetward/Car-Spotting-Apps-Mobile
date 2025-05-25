@@ -2,11 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 
-import 'Home.dart';
+import 'Widget/Home.dart';
 import 'Screen/auth_screens.dart';
-import 'Description.dart';
-import 'ProfileSetting.dart';
-import 'Upload.dart';
+import 'Widget/Description.dart';
+import 'Widget/ProfileSetting.dart';
+import 'Widget/Upload.dart';
 import 'Screen/auth_widget.dart';
 import 'firebase_options.dart';
 
